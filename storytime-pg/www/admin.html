@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Story Time — заказы</title><meta name="robots" content="noindex">
+<style>
+:root{--bg:#f5f3fa;--card:#fff;--ink:#1e1b2e;--line:#ddd8ea;--brand:#3d2fa0}
+@media(prefers-color-scheme:dark){:root{--bg:#13111d;--card:#1d1a2c;--ink:#ece9f7;--line:#2e2a45;--brand:#9d90ff}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{width:min(1000px,100% - 2rem);margin:1.5rem auto}
+input,select,button{font:inherit;padding:.5rem .7rem;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+button{cursor:pointer;background:var(--brand);color:#fff;border:0;font-weight:700}
+.c{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:1rem;margin:.7rem 0}
+.h{display:flex;gap:.7rem;justify-content:space-between;align-items:center;flex-wrap:wrap}
+#err{color:#b3261e}table{width:100%;border-collapse:collapse}td,th{padding:.35rem;border-bottom:1px solid var(--line);text-align:left}
+</style></head><body><main>
+<h1>Story Time — управление</h1><p id="err" role="alert"></p>
+<form id="lf" class="c"><div class="h"><input id="e" type="email" placeholder="E-mail" required><input id="p" type="password" placeholder="Пароль" required><button>Войти</button></div></form>
+<div id="app" hidden>
+  <div class="h"><h2>Заказы</h2><button id="lo">Выйти</button></div><div id="orders"></div>
+  <h2>Остатки на складе</h2><div class="c"><table id="stock"></table></div>
+</div>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(a,b){const r=await fetch('api.php?action='+a,b?{method:'POST',headers:{'Content-Type':'application/json','X-Requested-With':'fetch'},body:JSON.stringify(b)}:undefined);const d=await r.json();if(!d.ok){const x=new Error(d.error);x.code=r.status;throw x}return d}
+const ST={new:'Новый',ready:'Готов к выдаче',done:'Выдан',cancelled:'Отменён'};
+async function show(){
+  try{
+    const [o,c]=await Promise.all([api('admin_orders'),api('catalog')]);
+    $('#lf').hidden=true;$('#app').hidden=false;$('#err').textContent='';
+    $('#orders').innerHTML=o.orders.length?o.orders.map(r=>`<div class="c"><div class="h"><b>№${r.order_id} · ${esc(r.name)} · ${esc(r.email)}</b>
+      <select data-o="${r.order_id}">${Object.entries(ST).map(([k,v])=>`<option value="${k}" ${k==r.status?'selected':''}>${v}</option>`).join('')}</select></div>
+      <small>${new Date(r.created_at).toLocaleString('ru-RU')} · ${Math.round(r.total)} ₽</small><br>${r.items.map(i=>esc(i.title)+' × '+i.quantity).join('; ')}</div>`).join(''):'<p>Заказов пока нет.</p>';
+    $('#stock').innerHTML='<tr><th>Книга</th><th>Остаток</th></tr>'+c.books.map(b=>`<tr><td>${esc(b.title)}</td><td><input type="number" min="0" value="${b.stock}" data-b="${b.book_id}" style="width:6rem"></td></tr>`).join('');
+  }catch(e){if(e.code===401){$('#lf').hidden=false;$('#app').hidden=true}else $('#err').textContent=e.message}
+}
+$('#lf').onsubmit=async e=>{e.preventDefault();try{await api('admin_login',{email:$('#e').value,password:$('#p').value});$('#p').value='';show()}catch(x){$('#err').textContent=x.message}};
+$('#lo').onclick=async()=>{await api('admin_logout',{});location.reload()};
+document.addEventListener('change',async e=>{const t=e.target;try{
+  if(t.dataset.o)await api('admin_status',{order_id:+t.dataset.o,status:t.value});
+  if(t.dataset.b)await api('admin_stock',{book_id:+t.dataset.b,stock:+t.value});$('#err').textContent=''}catch(x){$('#err').textContent=x.message}});
+show();
+</script></main></body></html>

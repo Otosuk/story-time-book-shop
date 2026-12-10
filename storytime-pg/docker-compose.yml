@@ -1,0 +1,27 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: ${DB_NAME:-store_db}
+      POSTGRES_USER: ${DB_USER:-storytime}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?задайте DB_PASSWORD в файле .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data      # данные БД лежат в томе на вашем компьютере
+      - ./db:/docker-entrypoint-initdb.d:ro  # при первом запуске выполняет 01_schema.sql и 02_seed.sql
+    restart: unless-stopped
+  web:
+    build: .
+    depends_on: [db]
+    environment:
+      DB_HOST: db
+      DB_NAME: ${DB_NAME:-store_db}
+      DB_USER: ${DB_USER:-storytime}
+      DB_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - ./www:/var/www/html:ro
+      - ./src:/var/www/src:ro
+    ports:
+      - "8080:80"
+    restart: unless-stopped
+volumes:
+  pgdata:

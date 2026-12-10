@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Story Time — книжный магазин</title>
+<meta name="claude:search" content="Книжный магазин Story Time: каталог книг с поиском, фильтром по жанрам и сортировкой, корзина и оформление заказа с самовывозом. Заказы сохраняются в базе PostgreSQL. Тёмная и светлая темы.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Figtree:wght@400;500;700&display=swap">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f5f3fa;--card:#fff;--ink:#1e1b2e;--mut:#615c78;--line:#ddd8ea;--brand:#3d2fa0;--on:#fff;--acc:#ffb703;--bad:#b3261e;--ok:#1b7a43;
+--serif:'Fraunces',Georgia,serif;--sans:'Figtree',system-ui,sans-serif}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#13111d;--card:#1d1a2c;--ink:#ece9f7;--mut:#a39fbb;--line:#2e2a45;--brand:#9d90ff;--on:#13111d}}
+:root[data-theme="dark"]{--bg:#13111d;--card:#1d1a2c;--ink:#ece9f7;--mut:#a39fbb;--line:#2e2a45;--brand:#9d90ff;--on:#13111d}
+html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 1rem/1.55 var(--sans)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.w{width:min(1120px,100% - 2rem);margin-inline:auto}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--card);z-index:30}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--card);border-bottom:1px solid var(--line)}
+.bar .w{display:flex;align-items:center;gap:.6rem;height:3.4rem}
+.logo{font:800 1.3rem var(--serif);margin-right:auto}
+.bar button{font:inherit;background:none;color:var(--ink);border:1px solid var(--line);border-radius:99px;padding:.35rem .9rem;cursor:pointer}
+#cartBtn{background:var(--brand);color:var(--on);border-color:var(--brand);font-weight:700}
+.hero{padding:3rem 0 1.5rem}
+.hero h1{font:800 clamp(2.2rem,7vw,4.2rem)/1 var(--serif);margin:0 0 .7rem;letter-spacing:-.02em;max-width:12ch}
+.hero p{color:var(--mut);max-width:34rem;margin:0 0 2rem}
+.shelf{display:flex;align-items:flex-end;gap:5px;height:190px;border-bottom:10px solid var(--ink);overflow:hidden}
+.sp{flex:1 0 0;min-width:14px;max-width:46px;border-radius:3px 3px 0 0;color:#fff;writing-mode:vertical-rl;font:700 .75rem var(--serif);padding:.6rem 0;text-align:left;overflow:hidden;white-space:nowrap;cursor:pointer;border:0;transition:transform .2s}
+.sp:hover,.sp:focus-visible{transform:translateY(-14px)}
+.tools{display:flex;flex-wrap:wrap;gap:.6rem;margin:2rem auto 1rem}
+.tools input,.tools select,.f input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:.6rem .8rem}
+.tools input{flex:1 1 240px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:1.1rem;padding-bottom:3rem}
+.b{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:.8rem;display:flex;flex-direction:column;gap:.25rem}
+.cv{aspect-ratio:2/3;border-radius:3px 8px 8px 3px;color:#fff;padding:1rem .9rem 1rem 1.3rem;display:flex;flex-direction:column;justify-content:space-between;font:700 1.05rem/1.2 var(--serif);box-shadow:inset 7px 0 0 rgba(0,0,0,.22)}
+.cv small{font:500 .75rem var(--sans);opacity:.9}
+.b h3{margin:.5rem 0 0;font:600 1rem/1.3 var(--serif)}
+.b p{margin:0;color:var(--mut);font-size:.88rem}
+.pr{font-weight:700;margin-top:auto;padding-top:.4rem}
+.add{font:inherit;font-weight:700;background:var(--brand);color:var(--on);border:0;border-radius:8px;padding:.55rem;cursor:pointer}
+.empty{grid-column:1/-1;text-align:center;color:var(--mut);padding:3rem 0}
+dialog{border:0;border-radius:14px;padding:1.3rem;width:min(460px,calc(100% - 1.5rem));background:var(--card);color:var(--ink);box-shadow:0 20px 60px #0008}
+dialog::backdrop{background:#0008}
+dialog h2{margin:0 0 .8rem;font-family:var(--serif)}
+.ln{display:grid;grid-template-columns:1fr auto auto;gap:.6rem;align-items:center;padding:.5rem 0;border-bottom:1px solid var(--line)}
+.ln button{font:inherit;background:none;border:1px solid var(--line);color:var(--ink);border-radius:6px;width:1.8rem;height:1.8rem;cursor:pointer}
+.tot{display:flex;justify-content:space-between;font:800 1.2rem var(--serif);margin:.9rem 0}
+.f label{display:block;font-size:.85rem;font-weight:700;margin:.6rem 0 .2rem}.f input{width:100%}
+.row{display:flex;gap:.5rem;margin-top:1rem}.row .add{flex:1}
+.ghost{font:inherit;background:none;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:.55rem 1rem;cursor:pointer}
+#msg{min-height:1.3rem;margin:.6rem 0 0;font-weight:500}.err{color:var(--bad)}.ok{color:var(--ok)}
+footer{background:var(--ink);color:var(--bg);padding:1.6rem 0 2rem}
+footer .w{display:flex;flex-wrap:wrap;gap:1rem 3rem}footer p{margin:.1rem 0}
+@media(max-width:520px){.grid{grid-template-columns:repeat(2,1fr);gap:.7rem}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="bar"><div class="w">
+  <span class="logo">Story Time</span>
+  <button id="th" aria-label="Сменить тему">◐</button>
+  <button id="cartBtn">Корзина · <span id="cn">0</span></button>
+</div></div>
+
+<header class="hero"><div class="w">
+  <h1>Книги, которые меняют жизнь</h1>
+  <p>Выберите, закажите онлайн и заберите в магазине: ул. Тельмана, 25, ТЦ «Облака», 2 этаж.</p>
+  <div class="shelf" id="shelf" aria-label="Полка с книгами"></div>
+</div></header>
+
+<main class="w">
+  <div class="tools">
+    <input type="search" id="q" placeholder="Название или автор" aria-label="Поиск">
+    <select id="cat" aria-label="Жанр"><option value="-1">Все жанры</option></select>
+    <select id="so" aria-label="Сортировка"><option value="0">По умолчанию</option><option value="1">Дешевле</option><option value="2">Дороже</option><option value="3">По названию</option></select>
+  </div>
+  <div class="grid" id="grid"></div>
+</main>
+
+<footer><div class="w">
+  <div><b>Story Time</b><p>Книжный магазин с душой.</p></div>
+  <div><b>Контакты</b><p>+7 967 800-78-80</p><p>storytime@info.com</p></div>
+  <div><b>Оплата</b><p>При получении: МИР, Visa, Mastercard или наличные</p></div>
+</div></footer>
+
+<dialog id="dc"><h2>Корзина</h2><div id="lines"></div>
+  <div class="tot"><span>Итого</span><span id="sum">0 ₽</span></div>
+  <form class="f" id="fm">
+    <label for="nm">Имя</label><input id="nm" required autocomplete="name">
+    <label for="em">E-mail</label><input id="em" type="email" required autocomplete="email">
+    <p id="msg" role="status"></p>
+    <div class="row"><button class="add" id="go">Заказать</button><button type="button" class="ghost" id="cl">Закрыть</button></div>
+  </form>
+</dialog>
+
+<script>
+const COL=['#3d2fa0','#8a2f4d','#1f6f6b','#a65a12','#2d4f8f','#5b3a7a'];
+let B=[],M={},CATS=[];
+const $=s=>document.querySelector(s),fmt=n=>n.toLocaleString('ru-RU')+' ₽';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let cart={};try{cart=JSON.parse(localStorage.getItem('st3')||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem('st3',JSON.stringify(cart))}catch(e){}};
+const col=b=>COL[b.id%COL.length];
+async function api(a,body){
+  const r=await fetch('api.php?action='+a,body?{method:'POST',headers:{'Content-Type':'application/json','X-Requested-With':'fetch'},body:JSON.stringify(body)}:undefined);
+  const d=await r.json().catch(()=>({ok:false,error:'Некорректный ответ сервера'}));
+  if(!d.ok)throw new Error(d.error||'Ошибка');return d;
+}
+async function load(){
+  $('#grid').innerHTML='<p class="empty">Загружаем каталог…</p>';
+  try{
+    const d=await api('catalog');
+    CATS=[...new Set(d.books.map(b=>b.category).filter(Boolean))];
+    B=d.books.map(b=>({id:+b.book_id,t:b.title,a:b.author,c:CATS.indexOf(b.category),p:Math.round(+b.price),s:+b.stock}));
+    M=Object.fromEntries(B.map(b=>[b.id,b]));
+    for(const i in cart)if(!M[i]||M[i].s<1)delete cart[i];else cart[i]=Math.min(cart[i],M[i].s);
+    const cur=$('#cat').value;
+    $('#cat').innerHTML='<option value="-1">Все жанры</option>'+CATS.map((c,i)=>`<option value="${i}">${esc(c)}</option>`).join('');
+    $('#cat').value=cur&&cur<CATS.length?cur:'-1';
+    $('#shelf').innerHTML=B.slice(0,22).map(b=>`<button class="sp" style="background:${col(b)};height:${130+(b.id*37)%60}px" data-s="${esc(b.t)}" title="${esc(b.t)}">${esc(b.t)}</button>`).join('');
+    draw();upd();
+  }catch(e){$('#grid').innerHTML='<p class="empty err">Не удалось загрузить каталог. Обновите страницу или позвоните: +7 967 800-78-80.</p>'}
+}
+$('#shelf').onclick=e=>{const s=e.target.closest('.sp');if(s){$('#q').value=s.dataset.s;draw();$('#grid').scrollIntoView()}};
+function draw(){
+  const q=$('#q').value.trim().toLowerCase(),c=+$('#cat').value,s=+$('#so').value;
+  const l=B.filter(b=>(c<0||b.c===c)&&(!q||(b.t+' '+b.a).toLowerCase().includes(q)));
+  if(s===1)l.sort((x,y)=>x.p-y.p);if(s===2)l.sort((x,y)=>y.p-x.p);if(s===3)l.sort((x,y)=>x.t.localeCompare(y.t,'ru'));
+  $('#grid').innerHTML=l.length?l.map(b=>`<article class="b"><div class="cv" style="background:${col(b)}"><span>${esc(b.t)}</span><small>${esc(b.a)}</small></div><h3>${esc(b.t)}</h3><p>${esc(b.a)} · ${esc(CATS[b.c]||'')}</p><span class="pr">${fmt(b.p)}</span><button class="add" data-id="${b.id}" ${b.s<1?'disabled':''}>${b.s<1?'Нет в наличии':'В корзину'}</button></article>`).join(''):'<p class="empty">Ничего не найдено. Измените запрос или выберите другой жанр.</p>';
+}
+['input','change'].forEach(e=>document.querySelector('.tools').addEventListener(e,draw));
+$('#grid').onclick=e=>{const id=e.target.dataset.id;if(!id)return;cart[id]=Math.min((cart[id]||0)+1,M[id].s,20);save();upd();e.target.textContent='Добавлено ✓';setTimeout(()=>e.target.textContent='В корзину',900)};
+function upd(){
+  const ids=Object.keys(cart).filter(i=>M[i]);let sum=0;
+  $('#cn').textContent=ids.reduce((s,i)=>s+cart[i],0);
+  $('#lines').innerHTML=ids.length?ids.map(i=>{const b=M[i];sum+=b.p*cart[i];return`<div class="ln"><span>${esc(b.t)}<br><small>${fmt(b.p*cart[i])}</small></span><span><button data-d="-1" data-i="${i}" aria-label="Меньше">−</button> ${cart[i]} <button data-d="1" data-i="${i}" aria-label="Больше">+</button></span></div>`}).join(''):'<p class="empty">Корзина пуста. Выберите книги в каталоге.</p>';
+  $('#sum').textContent=fmt(sum);$('#go').disabled=!ids.length;
+}
+$('#lines').onclick=e=>{const i=e.target.dataset.i;if(!i)return;cart[i]=Math.min(cart[i]+ +e.target.dataset.d,M[i].s,20);if(cart[i]<1)delete cart[i];save();upd()};
+$('#cartBtn').onclick=()=>{$('#msg').textContent='';$('#dc').showModal()};
+$('#cl').onclick=()=>$('#dc').close();
+$('#th').onclick=()=>{const r=document.documentElement,d=r.dataset.theme==='dark'||(!r.dataset.theme&&matchMedia('(prefers-color-scheme:dark)').matches);r.dataset.theme=d?'light':'dark'};
+$('#fm').onsubmit=async e=>{
+  e.preventDefault();const m=$('#msg');m.className='';m.textContent='Отправляем заказ…';$('#go').disabled=true;
+  try{
+    const r=await api('order',{name:$('#nm').value.trim(),email:$('#em').value.trim(),items:Object.keys(cart).map(i=>({book_id:+i,qty:cart[i]}))});
+    cart={};save();$('#fm').reset();
+    m.className='ok';m.textContent=`Заказ №${r.order_id} принят на ${fmt(r.total)}. Заберите его в магазине.`;
+    await load();
+  }catch(x){m.className='err';m.textContent=x.message;await load()}
+  $('#go').disabled=!Object.keys(cart).length;
+};
+load();
+</script>
+</body>
+</html>
